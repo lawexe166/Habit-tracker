@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg: #F4F1EA;
+  --color-card: #FBFAF6;
+  --color-border: #E2DDD2;
+  --color-ink: #1C1A17;
+  --color-muted: #8F8A80;
+  --color-accent: #B5482E;
+  --color-accent-soft: #E9D9D2;
+  --color-done: #4F7A4A;
+  --color-done-soft: #DDE7DA;
+  --color-progress: #A58C3C;
+}
+
+@layer base {
+  body {
+    background-color: #F4F1EA;
+    background-image:
+      linear-gradient(rgba(244, 241, 234, 0.72), rgba(244, 241, 234, 0.72)),
+      url('/cover.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    color: #1C1A17;
+    font-family: "Newsreader", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-label {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Custom subtle scrollbar for horizontal habit table */
+.habit-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.habit-scroll::-webkit-scrollbar-track {
+  background: #F4F1EA;
+}
+.habit-scroll::-webkit-scrollbar-thumb {
+  background: #D5CFC2;
+  border-radius: 9999px;
+}
+.habit-scroll::-webkit-scrollbar-thumb:hover {
+  background: #B8B1A3;
+}
