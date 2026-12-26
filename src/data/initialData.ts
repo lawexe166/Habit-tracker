@@ -1,13 +1,13 @@
 import { Habit, Goal, CompletionMap } from '../types';
 
 export const INITIAL_HABITS: Habit[] = [
-  { id: 'h1', name: 'Wake up at 05:00', emoji: '⏰' },
-  { id: 'h2', name: 'Cold shower', emoji: '🚿' },
-  { id: 'h3', name: 'No social media', emoji: '📵' },
-  { id: 'h4', name: 'Reading', emoji: '📚' },
-  { id: 'h5', name: 'No alcohol', emoji: '🍺' },
-  { id: 'h6', name: 'Workout', emoji: '🏋️' },
-  { id: 'h7', name: 'Bed before 22:00', emoji: '🛌' },
+  { id: 'h1', name: 'Wake up at 05:00', emoji: '' },
+  { id: 'h2', name: 'Cold shower', emoji: '' },
+  { id: 'h3', name: 'No social media', emoji: '' },
+  { id: 'h4', name: 'Reading', emoji: '' },
+  { id: 'h5', name: 'No alcohol', emoji: '' },
+  { id: 'h6', name: 'Workout', emoji: '' },
+  { id: 'h7', name: 'Bed before 22:00', emoji: '' },
 ];
 
 export const INITIAL_GOALS: Goal[] = [

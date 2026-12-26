@@ -339,7 +339,6 @@ export function MonthlyProgress({
                   {habitStats.map((h) => (
                     <tr key={h.id} className="border-b border-[#E2DDD2]/60 last:border-b-0">
                       <td className="py-2.5 font-serif text-sm text-[#1C1A17]">
-                        <span className="mr-2">{h.emoji}</span>
                         {h.name}
                       </td>
                       <td className="py-2.5 font-label text-xs text-[#8F8A80] text-right">

@@ -27,11 +27,9 @@ export function HabitTable({
 }: HabitTableProps) {
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [editName, setEditName] = useState('');
-  const [editEmoji, setEditEmoji] = useState('');
 
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newEmoji, setNewEmoji] = useState('✨');
 
   const today = new Date();
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
@@ -49,22 +47,20 @@ export function HabitTable({
   const openModal = (habit: Habit) => {
     setEditingHabit(habit);
     setEditName(habit.name);
-    setEditEmoji(habit.emoji);
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingHabit || !editName.trim()) return;
-    onUpdateHabit(editingHabit.id, editName.trim(), editEmoji.trim() || '✨');
+    onUpdateHabit(editingHabit.id, editName.trim(), '');
     setEditingHabit(null);
   };
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    onAddHabit(newName.trim(), newEmoji.trim() || '✨');
+    onAddHabit(newName.trim(), '');
     setNewName('');
-    setNewEmoji('✨');
     setIsAdding(false);
   };
 
@@ -110,7 +106,6 @@ export function HabitTable({
                 <td className="sticky left-0 z-10 bg-[#FBFAF6] group-hover:bg-[#F8F5EE] px-5 py-3 border-r border-[#E2DDD2] transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-base shrink-0">{habit.emoji}</span>
                       <span className="font-serif text-[15px] text-[#1C1A17] truncate">
                         {habit.name}
                       </span>
@@ -165,14 +160,6 @@ export function HabitTable({
           <form onSubmit={handleAddSubmit} className="flex flex-wrap items-center gap-2">
             <input
               type="text"
-              value={newEmoji}
-              onChange={(e) => setNewEmoji(e.target.value)}
-              className="w-12 text-center bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] px-2 py-1.5 text-sm focus:outline-none focus:border-[#B5482E]"
-              placeholder="✨"
-              maxLength={4}
-            />
-            <input
-              type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="New habit name..."
@@ -219,13 +206,6 @@ export function HabitTable({
             </div>
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={editEmoji}
-                  onChange={(e) => setEditEmoji(e.target.value)}
-                  className="w-14 text-center bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] px-2 py-2 text-lg focus:outline-none focus:border-[#B5482E]"
-                  maxLength={4}
-                />
                 <input
                   type="text"
                   value={editName}
