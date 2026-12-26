@@ -155,6 +155,20 @@ export async function uploadTrack(
   return track;
 }
 
+export async function moveTrackToPlaylist(
+  trackId: string,
+  playlistId?: string
+): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('music_tracks')
+    .update({ playlist_id: playlistId ?? null })
+    .eq('id', trackId);
+  if (error) {
+    throw new Error(`Database (music_tracks): ${error.message}`);
+  }
+}
+
 export async function deleteTrack(track: TrackItem): Promise<void> {
   if (!supabase) return;
   await supabase.storage.from('music').remove([track.storagePath]);

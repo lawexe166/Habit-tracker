@@ -5,6 +5,7 @@ import {
   PlaylistItem,
   getAllTracks,
   uploadTrack,
+  moveTrackToPlaylist,
   deleteTrack,
   getPlaylists,
   fetchPlaylistsRemote,
@@ -164,6 +165,22 @@ export function MusicLibrary() {
     }, 50);
   };
 
+  const handleMoveTrack = async (trackId: string, nextPlaylistId: string) => {
+    const pid = nextPlaylistId === '' ? undefined : nextPlaylistId;
+    setUploadError(null);
+    setTracks((prev) =>
+      prev.map((t) => (t.id === trackId ? { ...t, playlistId: pid } : t))
+    );
+    try {
+      await moveTrackToPlaylist(trackId, pid);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setUploadError(`Không di chuyển được bài hát: ${msg}`);
+      const updated = await getAllTracks().catch(() => null);
+      if (updated) setTracks(updated);
+    }
+  };
+
   const handleDelete = async (track: TrackItem) => {
     if (currentId === track.id) {
       audioRef.current?.pause();
@@ -312,7 +329,7 @@ export function MusicLibrary() {
                 : playlists.find((p) => p.id === selectedPlaylistId)?.name ?? 'Playlist'}
             </h2>
             <p className="font-label text-[11px] text-[#8F8A80] mt-0.5">
-              {visibleTracks.length} MP3 TRACKS · STORED LOCALLY
+              {visibleTracks.length} MP3 TRACKS · SYNCED ON SUPABASE
             </p>
           </div>
 
@@ -429,14 +446,33 @@ export function MusicLibrary() {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(track)}
-                    aria-label={`Delete ${track.name}`}
-                    className="p-1.5 text-[#8F8A80] hover:text-[#B5482E] transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 bg-[#FBFAF6] border border-[#E2DDD2] rounded-[8px] px-2 py-1 hover:border-[#B5482E]/50 transition-colors">
+                      <Disc className="w-3.5 h-3.5 text-[#8F8A80] shrink-0" />
+                      <select
+                        value={track.playlistId ?? ''}
+                        onChange={(e) => handleMoveTrack(track.id, e.target.value)}
+                        aria-label={`Move ${track.name} to playlist`}
+                        className="font-label text-[10px] bg-transparent text-[#1C1A17] focus:outline-none cursor-pointer max-w-[130px] truncate"
+                      >
+                        <option value="">All only (no disc)</option>
+                        {playlists.map((pl) => (
+                          <option key={pl.id} value={pl.id}>
+                            {pl.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(track)}
+                      aria-label={`Delete ${track.name}`}
+                      className="p-1.5 text-[#8F8A80] hover:text-[#B5482E] transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
