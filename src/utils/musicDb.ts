@@ -147,7 +147,9 @@ export async function uploadTrack(
     url: track.url,
   });
 
-  if (dbError) throw dbError;
+  if (dbError) {
+    throw new Error(`Database (music_tracks): ${dbError.message}${dbError.hint ? ` (${dbError.hint})` : ''}`);
+  }
   return track;
 }
 

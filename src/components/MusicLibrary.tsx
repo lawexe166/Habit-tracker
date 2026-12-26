@@ -112,7 +112,15 @@ export function MusicLibrary() {
           successCount++;
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
+        let msg = 'Lỗi không xác định';
+        if (err instanceof Error) {
+          msg = err.message;
+        } else if (err && typeof err === 'object') {
+          const e = err as { message?: string; error?: string; details?: string };
+          msg = e.message || e.error || e.details || JSON.stringify(err);
+        } else if (err) {
+          msg = String(err);
+        }
         errors.push(`"${file.name}": ${msg}`);
       }
     }
