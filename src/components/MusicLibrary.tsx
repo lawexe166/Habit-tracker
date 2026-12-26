@@ -7,7 +7,8 @@ import {
   uploadTrack,
   deleteTrack,
   getPlaylists,
-  savePlaylists,
+  fetchPlaylistsRemote,
+  savePlaylistsRemote,
 } from '../utils/musicDb';
 
 export function MusicLibrary() {
@@ -25,6 +26,18 @@ export function MusicLibrary() {
 
   useEffect(() => {
     getAllTracks().then(setTracks).catch(() => {});
+    fetchPlaylistsRemote()
+      .then((remote) => {
+        if (remote) {
+          setPlaylists(remote);
+        } else {
+          const local = getPlaylists();
+          if (local.length > 0) {
+            savePlaylistsRemote(local).catch(() => {});
+          }
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -43,7 +56,7 @@ export function MusicLibrary() {
     };
     const next = [...playlists, item];
     setPlaylists(next);
-    savePlaylists(next);
+    savePlaylistsRemote(next).catch(() => {});
     setSelectedPlaylistId(item.id);
     setNewPlaylistName('');
     setIsCreatingPlaylist(false);
@@ -53,7 +66,7 @@ export function MusicLibrary() {
     e.stopPropagation();
     const next = playlists.filter((p) => p.id !== id);
     setPlaylists(next);
-    savePlaylists(next);
+    savePlaylistsRemote(next).catch(() => {});
     if (selectedPlaylistId === id) setSelectedPlaylistId('all');
   };
 

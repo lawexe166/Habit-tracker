@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Lock } from 'lucide-react';
 import { CoverAndClock } from './components/CoverAndClock';
 import { Header } from './components/Header';
 import { HabitTable } from './components/HabitTable';
@@ -7,6 +8,7 @@ import { GoalsSection } from './components/GoalsSection';
 import { MusicLibrary } from './components/MusicLibrary';
 import { VinylPlayer } from './components/VinylPlayer';
 import { ReminderButton } from './components/ReminderButton';
+import { LockScreen, clearUnlockedSession } from './components/LockScreen';
 import { Habit, Goal, CompletionMap, TrackerState } from './types';
 import { supabase } from './lib/supabase';
 import {
@@ -35,13 +37,24 @@ function loadInitialState(): TrackerState {
 }
 
 export function App() {
+  const [isUnlocked, setIsUnlocked] = useState(false);
   const [activePage, setActivePage] = useState<'habits' | 'music'>('habits');
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [state, setState] = useState<TrackerState>(loadInitialState);
   const hasLoadedRemote = useRef(false);
 
-  // Load from Supabase on mount
+  const handleUnlock = useCallback(() => {
+    setIsUnlocked(true);
+  }, []);
+
+  const handleLock = () => {
+    clearUnlockedSession();
+    setIsUnlocked(false);
+  };
+
+  // Load from Supabase only after unlocked
   useEffect(() => {
+    if (!isUnlocked) return;
     if (!supabase) {
       hasLoadedRemote.current = true;
       return;
@@ -57,9 +70,10 @@ export function App() {
         }
         hasLoadedRemote.current = true;
       });
-  }, []);
+  }, [isUnlocked]);
 
   useEffect(() => {
+    if (!isUnlocked) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -71,7 +85,7 @@ export function App() {
         .upsert({ id: 'default', data: state, updated_at: new Date().toISOString() })
         .then(() => {});
     }
-  }, [state]);
+  }, [state, isUnlocked]);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -166,6 +180,10 @@ export function App() {
     }));
   };
 
+  if (!isUnlocked) {
+    return <LockScreen onUnlock={handleUnlock} />;
+  }
+
   return (
     <div className="min-h-screen py-8 pb-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
@@ -196,6 +214,16 @@ export function App() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <ReminderButton />
+            <button
+              type="button"
+              onClick={handleLock}
+              aria-label="Lock app"
+              title="Khóa app"
+              className="inline-flex items-center gap-1.5 bg-[#FBFAF6]/90 backdrop-blur-sm border border-[#E2DDD2] rounded-[10px] px-3 py-1.5 font-label text-[10px] text-[#8F8A80] hover:text-[#B5482E] hover:border-[#B5482E]/50 shadow-[0_1px_3px_rgba(28,26,23,0.04)] transition-colors cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>LOCK</span>
+            </button>
             <CoverAndClock />
           </div>
         </div>

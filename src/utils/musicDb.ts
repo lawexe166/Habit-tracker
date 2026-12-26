@@ -35,6 +35,28 @@ export function savePlaylists(playlists: PlaylistItem[]): void {
   }
 }
 
+export async function fetchPlaylistsRemote(): Promise<PlaylistItem[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('tracker_state')
+    .select('data')
+    .eq('id', 'playlists')
+    .maybeSingle();
+
+  if (error || !data?.data || !Array.isArray(data.data)) return null;
+  const items = data.data as PlaylistItem[];
+  savePlaylists(items);
+  return items;
+}
+
+export async function savePlaylistsRemote(playlists: PlaylistItem[]): Promise<void> {
+  savePlaylists(playlists);
+  if (!supabase) return;
+  await supabase
+    .from('tracker_state')
+    .upsert({ id: 'playlists', data: playlists, updated_at: new Date().toISOString() });
+}
+
 export async function getAllTracks(): Promise<TrackItem[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
