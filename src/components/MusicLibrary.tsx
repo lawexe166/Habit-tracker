@@ -18,6 +18,9 @@ export function MusicLibrary() {
   const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
 
   const [tracks, setTracks] = useState<TrackItem[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -74,14 +77,48 @@ export function MusicLibrary() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
+    setUploadError(null);
+    setUploadNotice(null);
+    setIsUploading(true);
+
     const pid = selectedPlaylistId === 'all' ? undefined : selectedPlaylistId;
+    let successCount = 0;
+    const errors: string[] = [];
+
     for (const file of Array.from(files)) {
-      await uploadTrack(file, pid).catch(() => {});
+      if (file.size > 50 * 1024 * 1024) {
+        errors.push(`"${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) vượt quá giới hạn 50 MB của Supabase Free.`);
+        continue;
+      }
+      try {
+        const result = await uploadTrack(file, pid);
+        if (!result) {
+          errors.push(`Chưa kết nối được Supabase (kiểm tra biến môi trường VITE_SUPABASE_URL / KEY).`);
+        } else {
+          successCount++;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        errors.push(`"${file.name}": ${msg}`);
+      }
     }
 
-    const updated = await getAllTracks();
-    setTracks(updated);
+    try {
+      const updated = await getAllTracks();
+      setTracks(updated);
+    } catch {
+      // ignore refresh error
+    }
+
+    setIsUploading(false);
     e.target.value = '';
+
+    if (successCount > 0) {
+      setUploadNotice(`Đã tải lên thành công ${successCount} file!`);
+    }
+    if (errors.length > 0) {
+      setUploadError(errors.join(' | '));
+    }
   };
 
   const handlePlayPause = (track: TrackItem) => {
@@ -267,14 +304,27 @@ export function MusicLibrary() {
             />
             <button
               type="button"
+              disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 font-label text-[11px] px-3.5 py-2 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] transition-colors cursor-pointer"
+              className="flex items-center gap-2 font-label text-[11px] px-3.5 py-2 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] disabled:opacity-60 transition-colors cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>UPLOAD MP3</span>
+              <span>{isUploading ? 'UPLOADING...' : 'UPLOAD MP3'}</span>
             </button>
           </div>
         </div>
+
+        {uploadError && (
+          <div className="mb-4 px-4 py-3 rounded-[10px] border border-[#B5482E]/40 bg-[#E9D9D2]/60 font-serif text-sm text-[#B5482E]">
+            Lỗi tải lên: {uploadError}
+          </div>
+        )}
+
+        {uploadNotice && !uploadError && (
+          <div className="mb-4 px-4 py-3 rounded-[10px] border border-[#4F7A4A]/40 bg-[#DDE7DA]/60 font-serif text-sm text-[#4F7A4A]">
+            {uploadNotice}
+          </div>
+        )}
 
         {audioUrl && (
           <div className="mb-5 p-3 bg-[#F4F1EA]/80 border border-[#E2DDD2] rounded-[10px]">
