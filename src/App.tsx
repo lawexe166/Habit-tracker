@@ -6,6 +6,7 @@ import { HabitTable } from './components/HabitTable';
 import { MonthlyProgress } from './components/MonthlyProgress';
 import { GoalsSection } from './components/GoalsSection';
 import { MusicLibrary } from './components/MusicLibrary';
+import { GpaManager } from './components/GpaManager';
 import { VinylPlayer } from './components/VinylPlayer';
 import { ReminderButton } from './components/ReminderButton';
 import { LockScreen, clearUnlockedSession } from './components/LockScreen';
@@ -38,7 +39,7 @@ function loadInitialState(): TrackerState {
 
 export function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [activePage, setActivePage] = useState<'habits' | 'music'>('habits');
+  const [activePage, setActivePage] = useState<'habits' | 'music' | 'gpa'>('habits');
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [state, setState] = useState<TrackerState>(loadInitialState);
   const hasLoadedRemote = useRef(false);
@@ -211,6 +212,17 @@ export function App() {
             >
               MUSIC (MP3)
             </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('gpa')}
+              className={`font-label text-[11px] px-4 py-1.5 rounded-[7px] transition-colors cursor-pointer ${
+                activePage === 'gpa'
+                  ? 'bg-[#B5482E] text-[#FBFAF6] font-medium'
+                  : 'text-[#8F8A80] hover:text-[#1C1A17]'
+              }`}
+            >
+              GPA
+            </button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <ReminderButton />
@@ -230,6 +242,8 @@ export function App() {
 
         {activePage === 'music' ? (
           <MusicLibrary />
+        ) : activePage === 'gpa' ? (
+          <GpaManager />
         ) : (
           <>
             <Header
