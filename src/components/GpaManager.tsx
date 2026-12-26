@@ -1,5 +1,17 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Plus,
+  Pencil,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  X,
+  Delete,
+  TrendingUp,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -8,75 +20,258 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  ReferenceLine,
+  Cell,
 } from 'recharts';
 import { supabase } from '../lib/supabase';
 
-export interface GradeItem {
+export type ScoreType = 'dgtx' | 'gk' | 'ck';
+
+export interface ScoreEntry {
   id: string;
-  subject: string;
-  term: string;
-  weight: number;
-  score: number; // 0 - 10 scale
+  value: number;
+  date: string; // YYYY-MM-DD
+  note?: string;
 }
 
-const GPA_STORAGE_KEY = 'habit-tracker-gpa-v1';
+export interface SubjectRecord {
+  id: string;
+  name: string;
+  term: 'HK1' | 'HK2';
+  accent: string; // palette color key
+  target?: number;
+  dgtx: ScoreEntry[];
+  gk: ScoreEntry[];
+  ck: ScoreEntry[];
+}
 
-const DEFAULT_GRADES: GradeItem[] = [
-  { id: 'g1', subject: 'Mathematics', term: 'HK1', weight: 2, score: 9.0 },
-  { id: 'g2', subject: 'Chemistry', term: 'HK1', weight: 2, score: 9.2 },
-  { id: 'g3', subject: 'English', term: 'HK1', weight: 2, score: 8.8 },
-  { id: 'g4', subject: 'Literature', term: 'HK1', weight: 2, score: 8.0 },
-  { id: 'g5', subject: 'Physics', term: 'HK1', weight: 1, score: 8.5 },
+const GPA_STORAGE_KEY = 'habit-tracker-gpa-v2';
+
+const TODAY_STR = () => new Date().toISOString().slice(0, 10);
+
+const ACCENT_COLORS = ['#B5482E', '#4F7A4A', '#A58C3C', '#6B5B4B', '#8F6A52'];
+
+const INITIAL_SUBJECTS: SubjectRecord[] = [
+  {
+    id: 'sub-toan',
+    name: 'Toán học',
+    term: 'HK1',
+    accent: '#B5482E',
+    dgtx: [{ id: 't1', value: 9, date: '2026-11-09' }],
+    gk: [{ id: 't2', value: 8, date: '2026-11-09' }],
+    ck: [],
+  },
+  {
+    id: 'sub-ly',
+    name: 'Vật lí',
+    term: 'HK1',
+    accent: '#4F7A4A',
+    dgtx: [
+      { id: 'l1', value: 9, date: '2026-10-15' },
+      { id: 'l2', value: 8, date: '2026-11-02' },
+      { id: 'l3', value: 8, date: '2026-11-20' },
+    ],
+    gk: [{ id: 'l4', value: 9.5, date: '2026-11-09' }],
+    ck: [{ id: 'l5', value: 9.5, date: '2026-12-20' }],
+  },
+  {
+    id: 'sub-hoa',
+    name: 'Hóa học',
+    term: 'HK1',
+    accent: '#A58C3C',
+    dgtx: [
+      { id: 'h1', value: 9, date: '2026-10-18' },
+      { id: 'h2', value: 10, date: '2026-11-12' },
+    ],
+    gk: [{ id: 'h3', value: 9, date: '2026-11-09' }],
+    ck: [],
+  },
+  {
+    id: 'sub-sinh',
+    name: 'Sinh học',
+    term: 'HK1',
+    accent: '#4F7A4A',
+    dgtx: [
+      { id: 's1', value: 10, date: '2026-10-12' },
+      { id: 's2', value: 10, date: '2026-11-01' },
+      { id: 's3', value: 9, date: '2026-11-18' },
+    ],
+    gk: [{ id: 's4', value: 10, date: '2026-11-09' }],
+    ck: [{ id: 's5', value: 7.7, date: '2026-12-20' }],
+  },
+  {
+    id: 'sub-van',
+    name: 'Ngữ văn',
+    term: 'HK1',
+    accent: '#8F6A52',
+    dgtx: [
+      { id: 'v1', value: 8, date: '2026-10-20' },
+      { id: 'v2', value: 7, date: '2026-11-15' },
+    ],
+    gk: [{ id: 'v3', value: 8.5, date: '2026-11-09' }],
+    ck: [],
+  },
+  {
+    id: 'sub-su',
+    name: 'Lịch sử',
+    term: 'HK1',
+    accent: '#6B5B4B',
+    dgtx: [{ id: 'su1', value: 10, date: '2026-11-05' }],
+    gk: [{ id: 'su2', value: 9.5, date: '2026-11-09' }],
+    ck: [],
+  },
+  {
+    id: 'sub-dia',
+    name: 'Địa lí',
+    term: 'HK1',
+    accent: '#A58C3C',
+    dgtx: [{ id: 'd1', value: 8.8, date: '2026-11-06' }],
+    gk: [{ id: 'd2', value: 7.5, date: '2026-11-09' }],
+    ck: [],
+  },
+  {
+    id: 'sub-nn',
+    name: 'Ngoại ngữ',
+    term: 'HK1',
+    accent: '#B5482E',
+    dgtx: [
+      { id: 'nn1', value: 9, date: '2026-10-14' },
+      { id: 'nn2', value: 9.3, date: '2026-11-03' },
+      { id: 'nn3', value: 9, date: '2026-11-22' },
+    ],
+    gk: [{ id: 'nn4', value: 9.3, date: '2026-11-09' }],
+    ck: [],
+  },
+  {
+    id: 'sub-gdqp',
+    name: 'GDQP',
+    term: 'HK1',
+    accent: '#4F7A4A',
+    dgtx: [
+      { id: 'q1', value: 10, date: '2026-10-25' },
+      { id: 'q2', value: 9, date: '2026-11-16' },
+    ],
+    gk: [{ id: 'q3', value: 10, date: '2026-11-09' }],
+    ck: [{ id: 'q4', value: 10, date: '2026-12-20' }],
+  },
+  {
+    id: 'sub-nn2',
+    name: 'Ngoại ngữ 2',
+    term: 'HK1',
+    accent: '#8F6A52',
+    dgtx: [
+      { id: 'n21', value: 10, date: '2026-10-10' },
+      { id: 'n22', value: 10, date: '2026-11-01' },
+      { id: 'n23', value: 10, date: '2026-11-19' },
+    ],
+    gk: [{ id: 'n24', value: 7, date: '2026-11-09' }],
+    ck: [{ id: 'n25', value: 9.3, date: '2026-12-20' }],
+  },
 ];
 
-function loadLocalGrades(): GradeItem[] {
+function loadLocalSubjects(): SubjectRecord[] {
   try {
     const raw = localStorage.getItem(GPA_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed as GradeItem[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed as SubjectRecord[];
     }
   } catch {
     // ignore
   }
-  return DEFAULT_GRADES;
+  return INITIAL_SUBJECTS;
 }
 
-function toFourScale(score10: number): number {
-  if (score10 >= 8.5) return 4.0;
-  if (score10 >= 8.0) return 3.5;
-  if (score10 >= 7.0) return 3.0;
-  if (score10 >= 6.5) return 2.5;
-  if (score10 >= 5.5) return 2.0;
-  if (score10 >= 5.0) return 1.5;
-  if (score10 >= 4.0) return 1.0;
-  return 0.0;
+/**
+ * Vietnamese TT22/2021 formula:
+ * TBM = (sum(ĐGTX) * 1 + avg(GK) * 2 + avg(CK) * 3) / (count(ĐGTX) + 2 + 3)
+ */
+function calcSubjectAverage(sub: SubjectRecord): {
+  official: number | null;
+  provisional: number | null;
+  hasAll: boolean;
+  gkVal: number | null;
+  ckVal: number | null;
+} {
+  const dgtxSum = sub.dgtx.reduce((acc, s) => acc + s.value, 0);
+  const dgtxCount = sub.dgtx.length;
+
+  const gkVal =
+    sub.gk.length > 0
+      ? sub.gk.reduce((acc, s) => acc + s.value, 0) / sub.gk.length
+      : null;
+  const ckVal =
+    sub.ck.length > 0
+      ? sub.ck.reduce((acc, s) => acc + s.value, 0) / sub.ck.length
+      : null;
+
+  const hasAll = dgtxCount > 0 && gkVal !== null && ckVal !== null;
+
+  let totalScore = dgtxSum;
+  let totalWeight = dgtxCount;
+  if (gkVal !== null) {
+    totalScore += gkVal * 2;
+    totalWeight += 2;
+  }
+  if (ckVal !== null) {
+    totalScore += ckVal * 3;
+    totalWeight += 3;
+  }
+
+  const provisional =
+    totalWeight > 0 ? Math.round((totalScore / totalWeight) * 10) / 10 : null;
+  const official = hasAll ? provisional : null;
+
+  return { official, provisional, hasAll, gkVal, ckVal };
 }
 
-function toLetter(score10: number): string {
-  if (score10 >= 9.0) return 'A+';
-  if (score10 >= 8.5) return 'A';
-  if (score10 >= 8.0) return 'B+';
-  if (score10 >= 7.0) return 'B';
-  if (score10 >= 6.5) return 'C+';
-  if (score10 >= 5.5) return 'C';
-  if (score10 >= 5.0) return 'D+';
-  if (score10 >= 4.0) return 'D';
-  return 'F';
+function calcNeededCK(sub: SubjectRecord, goalTbm: number): number | null {
+  if (sub.ck.length > 0) return null;
+  const dgtxSum = sub.dgtx.reduce((acc, s) => acc + s.value, 0);
+  const dgtxCount = sub.dgtx.length;
+  const gkVal =
+    sub.gk.length > 0
+      ? sub.gk.reduce((acc, s) => acc + s.value, 0) / sub.gk.length
+      : null;
+  if (dgtxCount === 0 || gkVal === null) return null;
+
+  const totalWeight = dgtxCount + 2 + 3;
+  const needed = (goalTbm * totalWeight - dgtxSum - gkVal * 2) / 3;
+  return Math.round(needed * 10) / 10;
+}
+
+function formatNum(v: number | null): string {
+  if (v === null) return '—';
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
 export function GpaManager() {
-  const [grades, setGrades] = useState<GradeItem[]>(loadLocalGrades);
-  const [termFilter, setTermFilter] = useState<'ALL' | 'HK1' | 'HK2'>('ALL');
-  const [isAdding, setIsAdding] = useState(false);
+  const [subjects, setSubjects] = useState<SubjectRecord[]>(loadLocalSubjects);
+  const [termFilter, setTermFilter] = useState<'HK1' | 'HK2'>('HK1');
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const [subject, setSubject] = useState('');
-  const [term, setTerm] = useState<'HK1' | 'HK2'>('HK1');
-  const [weight, setWeight] = useState('1');
-  const [score, setScore] = useState('');
+  // Add new subject inline form
+  const [isAddingSubject, setIsAddingSubject] = useState(false);
+  const [newSubjectName, setNewSubjectName] = useState('');
+
+  // Score modal (with keypad)
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalType, setModalType] = useState<ScoreType>('dgtx');
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [inputVal, setInputVal] = useState('');
+  const [inputNote, setInputNote] = useState('');
+
+  // Collapsible sections in detail view
+  const [expanded, setExpanded] = useState<Record<ScoreType, boolean>>({
+    dgtx: true,
+    gk: true,
+    ck: true,
+  });
 
   const hasLoadedRemote = useRef(false);
 
+  // Load from Supabase
   useEffect(() => {
     if (!supabase) {
       hasLoadedRemote.current = true;
@@ -85,173 +280,786 @@ export function GpaManager() {
     supabase
       .from('tracker_state')
       .select('data')
-      .eq('id', 'gpa')
+      .eq('id', 'gpa_v2')
       .maybeSingle()
       .then(({ data }) => {
-        if (data?.data && Array.isArray(data.data)) {
-          setGrades(data.data as GradeItem[]);
+        if (data?.data && Array.isArray(data.data) && data.data.length > 0) {
+          setSubjects(data.data as SubjectRecord[]);
         }
         hasLoadedRemote.current = true;
       });
   }, []);
 
+  // Save to localStorage + Supabase
   useEffect(() => {
     try {
-      localStorage.setItem(GPA_STORAGE_KEY, JSON.stringify(grades));
+      localStorage.setItem(GPA_STORAGE_KEY, JSON.stringify(subjects));
     } catch {
       // ignore
     }
     if (supabase && hasLoadedRemote.current) {
       supabase
         .from('tracker_state')
-        .upsert({ id: 'gpa', data: grades, updated_at: new Date().toISOString() })
+        .upsert({ id: 'gpa_v2', data: subjects, updated_at: new Date().toISOString() })
         .then(() => {});
     }
-  }, [grades]);
+  }, [subjects]);
 
-  const visibleGrades = useMemo(() => {
-    if (termFilter === 'ALL') return grades;
-    return grades.filter((g) => g.term === termFilter);
-  }, [grades, termFilter]);
+  const termSubjects = useMemo(
+    () => subjects.filter((s) => s.term === termFilter),
+    [subjects, termFilter]
+  );
 
-  const stats = useMemo(() => {
-    const totalWeight = visibleGrades.reduce((sum, g) => sum + Math.max(0, g.weight), 0);
-    if (totalWeight === 0) {
-      return { gpa10: 0, gpa4: 0, totalWeight: 0, label: 'NO DATA', color: 'text-[#8F8A80]' };
-    }
-    const weighted10 =
-      visibleGrades.reduce((sum, g) => sum + g.score * g.weight, 0) / totalWeight;
-    const weighted4 =
-      visibleGrades.reduce((sum, g) => sum + toFourScale(g.score) * g.weight, 0) / totalWeight;
+  const selectedSubject = useMemo(
+    () => subjects.find((s) => s.id === selectedId) ?? null,
+    [subjects, selectedId]
+  );
 
-    let label = 'NEEDS FOCUS';
-    let color = 'text-[#B5482E]';
-    if (weighted10 >= 9.0) {
-      label = 'EXCELLENT';
-      color = 'text-[#4F7A4A]';
-    } else if (weighted10 >= 8.0) {
-      label = 'VERY GOOD';
-      color = 'text-[#4F7A4A]';
-    } else if (weighted10 >= 6.5) {
-      label = 'GOOD';
-      color = 'text-[#A58C3C]';
-    }
+  const summary = useMemo(() => {
+    const computed = termSubjects.map((sub) => ({
+      sub,
+      calc: calcSubjectAverage(sub),
+    }));
+
+    const officialScores = computed
+      .map((c) => c.calc.official)
+      .filter((v): v is number => v !== null);
+    const provisionalScores = computed
+      .map((c) => c.calc.provisional)
+      .filter((v): v is number => v !== null);
+
+    const avgOfficial =
+      officialScores.length > 0
+        ? officialScores.reduce((a, b) => a + b, 0) / officialScores.length
+        : null;
+    const avgProvisional =
+      provisionalScores.length > 0
+        ? provisionalScores.reduce((a, b) => a + b, 0) / provisionalScores.length
+        : null;
+
+    const strong = computed
+      .filter((c) => (c.calc.official ?? c.calc.provisional ?? 0) >= 9.0)
+      .sort(
+        (a, b) =>
+          (b.calc.official ?? b.calc.provisional ?? 0) -
+          (a.calc.official ?? a.calc.provisional ?? 0)
+      );
+
+    const needImprove = computed
+      .filter((c) => {
+        const score = c.calc.official ?? c.calc.provisional;
+        const ckDip =
+          c.calc.ckVal !== null && c.calc.gkVal !== null && c.calc.ckVal < c.calc.gkVal - 1.5;
+        return (score !== null && score < 8.5) || ckDip;
+      })
+      .sort(
+        (a, b) =>
+          (a.calc.official ?? a.calc.provisional ?? 10) -
+          (b.calc.official ?? b.calc.provisional ?? 10)
+      );
+
+    const pendingCk = computed
+      .filter((c) => !c.calc.hasAll)
+      .map((c) => ({
+        name: c.sub.name,
+        need8: calcNeededCK(c.sub, 8.0),
+        need9: calcNeededCK(c.sub, 9.0),
+      }))
+      .filter((p) => p.need8 !== null);
 
     return {
-      gpa10: weighted10,
-      gpa4: weighted4,
-      totalWeight,
-      label,
-      color,
+      computed,
+      officialCount: officialScores.length,
+      avgOfficial,
+      avgProvisional,
+      strong,
+      needImprove,
+      pendingCk,
     };
-  }, [visibleGrades]);
+  }, [termSubjects]);
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = subject.trim();
-    const numScore = parseFloat(score);
-    const numWeight = parseFloat(weight);
-    if (!trimmed || Number.isNaN(numScore) || numScore < 0 || numScore > 10) return;
-
-    const item: GradeItem = {
-      id: `g-${Date.now()}`,
-      subject: trimmed,
-      term,
-      weight: Number.isNaN(numWeight) || numWeight <= 0 ? 1 : numWeight,
-      score: Math.round(numScore * 100) / 100,
-    };
-    setGrades((prev) => [...prev, item]);
-    setSubject('');
-    setScore('');
-    setWeight('1');
-    setIsAdding(false);
+  const openAddScoreModal = (type: ScoreType) => {
+    setModalType(type);
+    setEditingEntryId(null);
+    setInputVal('');
+    setInputNote('');
+    setModalOpen(true);
   };
 
-  const handleUpdateScore = (id: string, value: string) => {
-    const num = parseFloat(value);
-    if (Number.isNaN(num)) return;
-    const clamped = Math.min(10, Math.max(0, Math.round(num * 100) / 100));
-    setGrades((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, score: clamped } : g))
+  const openEditScoreModal = (type: ScoreType, entry: ScoreEntry) => {
+    setModalType(type);
+    setEditingEntryId(entry.id);
+    setInputVal(String(entry.value));
+    setInputNote(entry.note ?? '');
+    setModalOpen(true);
+  };
+
+  const handleKeypadPress = (key: string) => {
+    if (key === 'BACK') {
+      setInputVal((prev) => prev.slice(0, -1));
+      return;
+    }
+    if (key === 'CLEAR') {
+      setInputVal('');
+      return;
+    }
+    if (key === '.') {
+      if (inputVal.includes('.')) return;
+      setInputVal((prev) => (prev === '' ? '0.' : `${prev}.`));
+      return;
+    }
+    const next = `${inputVal}${key}`;
+    const num = parseFloat(next);
+    if (!Number.isNaN(num) && num <= 10 && next.length <= 5) {
+      setInputVal(next);
+    }
+  };
+
+  const handleSaveScore = () => {
+    if (!selectedSubject) return;
+    const num = parseFloat(inputVal);
+    if (Number.isNaN(num) || num < 0 || num > 10) return;
+    const cleanVal = Math.round(num * 100) / 100;
+
+    setSubjects((prev) =>
+      prev.map((sub) => {
+        if (sub.id !== selectedSubject.id) return sub;
+        const list = [...sub[modalType]];
+        if (editingEntryId) {
+          const idx = list.findIndex((item) => item.id === editingEntryId);
+          if (idx >= 0) {
+            list[idx] = {
+              ...list[idx],
+              value: cleanVal,
+              date: TODAY_STR(),
+              note: inputNote.trim() || undefined,
+            };
+          }
+        } else {
+          list.push({
+            id: `${modalType}-${Date.now()}`,
+            value: cleanVal,
+            date: TODAY_STR(),
+            note: inputNote.trim() || undefined,
+          });
+        }
+        return { ...sub, [modalType]: list };
+      })
+    );
+
+    setModalOpen(false);
+    setEditingEntryId(null);
+    setInputVal('');
+    setInputNote('');
+  };
+
+  const handleDeleteScore = (type: ScoreType, entryId: string) => {
+    if (!selectedSubject) return;
+    setSubjects((prev) =>
+      prev.map((sub) =>
+        sub.id === selectedSubject.id
+          ? { ...sub, [type]: sub[type].filter((item) => item.id !== entryId) }
+          : sub
+      )
     );
   };
 
-  const handleDelete = (id: string) => {
-    setGrades((prev) => prev.filter((g) => g.id !== id));
+  const handleAddSubject = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newSubjectName.trim();
+    if (!name) return;
+    const item: SubjectRecord = {
+      id: `sub-${Date.now()}`,
+      name,
+      term: termFilter,
+      accent: ACCENT_COLORS[subjects.length % ACCENT_COLORS.length],
+      dgtx: [],
+      gk: [],
+      ck: [],
+    };
+    setSubjects((prev) => [...prev, item]);
+    setNewSubjectName('');
+    setIsAddingSubject(false);
   };
 
-  const chartData = visibleGrades.map((g) => ({
-    name: g.subject.length > 10 ? `${g.subject.slice(0, 10)}…` : g.subject,
-    fullName: g.subject,
-    score: g.score,
+  const handleDeleteSubject = (id: string) => {
+    setSubjects((prev) => prev.filter((s) => s.id !== id));
+    if (selectedId === id) setSelectedId(null);
+  };
+
+  const handleUpdateTarget = (value: string) => {
+    if (!selectedSubject) return;
+    const num = parseFloat(value);
+    setSubjects((prev) =>
+      prev.map((sub) =>
+        sub.id === selectedSubject.id
+          ? {
+              ...sub,
+              target:
+                value === '' || Number.isNaN(num)
+                  ? undefined
+                  : Math.min(10, Math.max(0, num)),
+            }
+          : sub
+      )
+    );
+  };
+
+  const displayOverall = summary.avgOfficial ?? summary.avgProvisional;
+  const chartData = summary.computed.map((c) => ({
+    name: c.sub.name.length > 9 ? `${c.sub.name.slice(0, 9)}…` : c.sub.name,
+    score: c.calc.official ?? c.calc.provisional ?? 0,
+    isOfficial: c.calc.hasAll,
   }));
 
+  // ──────────── DETAIL VIEW (Selected Subject) ────────────
+  if (selectedSubject) {
+    const calc = calcSubjectAverage(selectedSubject);
+    const displayTbm = calc.official ?? calc.provisional;
+    const need8 = calcNeededCK(selectedSubject, 8.0);
+    const need9 = calcNeededCK(selectedSubject, 9.0);
+
+    const groups: { key: ScoreType; label: string; badge: string }[] = [
+      { key: 'dgtx', label: 'ĐG thường xuyên', badge: 'HỆ SỐ 1' },
+      { key: 'gk', label: 'Điểm giữa kì', badge: 'HỆ SỐ 2' },
+      { key: 'ck', label: 'Điểm cuối kì', badge: 'HỆ SỐ 3' },
+    ];
+
+    return (
+      <div className="space-y-5">
+        {/* Subject Header Card */}
+        <section className="bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E2DDD2] mb-4">
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="inline-flex items-center gap-1.5 font-label text-[11px] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>QUAY LẠI</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openAddScoreModal('dgtx')}
+                className="inline-flex items-center gap-1.5 font-label text-[11px] px-3.5 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>THÊM ĐIỂM</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteSubject(selectedSubject.id)}
+                title="Xóa môn học"
+                className="p-1.5 rounded-[8px] border border-[#E2DDD2] text-[#8F8A80] hover:text-[#B5482E] hover:border-[#B5482E]/50 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="font-label text-[10px] text-[#8F8A80]">
+                {selectedSubject.term} · {calc.hasAll ? 'ĐÃ ĐỦ ĐIỂM TBM' : 'ĐIỂM TẠM TÍNH (CHƯA CÓ CK)'}
+              </div>
+              <h2 className="font-serif text-3xl font-medium text-[#1C1A17] mt-1">
+                {selectedSubject.name}
+              </h2>
+              <div className="flex items-center gap-2 mt-2">
+                <span className="font-serif text-sm text-[#8F8A80]">Mục tiêu:</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="10"
+                  step="0.1"
+                  value={selectedSubject.target ?? ''}
+                  onChange={(e) => handleUpdateTarget(e.target.value)}
+                  placeholder="Chưa đặt"
+                  className="w-24 bg-[#F4F1EA] border border-[#E2DDD2] rounded-[6px] px-2 py-0.5 font-label text-xs text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center justify-center w-28 h-28 rounded-full border-2 border-[#B5482E]/40 bg-[#E9D9D2]/35">
+              <span className="font-serif text-3xl font-semibold text-[#1C1A17] leading-none">
+                {displayTbm !== null ? displayTbm.toFixed(2) : '—'}
+              </span>
+              <span className="font-label text-[9px] text-[#B5482E] mt-1.5">
+                {calc.hasAll ? 'TBM CHÍNH THỨC' : 'TẠM TÍNH'}
+              </span>
+            </div>
+          </div>
+
+          {!calc.hasAll && need8 !== null && need9 !== null && (
+            <div className="mt-4 px-4 py-2.5 rounded-[10px] border border-[#A58C3C]/35 bg-[#F4F1EA]/80 font-serif text-sm text-[#1C1A17]">
+              Cần tối thiểu{' '}
+              <span className="font-label text-xs font-semibold text-[#4F7A4A]">
+                {Math.max(0, need8).toFixed(1)}
+              </span>{' '}
+              điểm CK để đạt TBM 8.0 ·{' '}
+              <span className="font-label text-xs font-semibold text-[#B5482E]">
+                {Math.max(0, need9).toFixed(1)}
+              </span>{' '}
+              điểm CK để đạt TBM 9.0.
+            </div>
+          )}
+        </section>
+
+        {/* 3 Score Groups */}
+        {groups.map((grp) => {
+          const entries = selectedSubject[grp.key];
+          const isOpen = expanded[grp.key];
+          return (
+            <section
+              key={grp.key}
+              className="bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setExpanded((prev) => ({ ...prev, [grp.key]: !prev[grp.key] }))
+                }
+                className="w-full px-5 py-3.5 border-b border-[#E2DDD2]/80 flex items-center justify-between cursor-pointer hover:bg-[#F4F1EA]/40 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="font-serif text-lg font-medium text-[#1C1A17]">
+                    {grp.label}
+                  </span>
+                  <span className="font-label text-[10px] px-2 py-0.5 rounded-[6px] bg-[#E9D9D2]/60 text-[#B5482E]">
+                    {grp.badge}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-[#8F8A80]">
+                  <span className="font-label text-[10px]">{entries.length} ĐIỂM</span>
+                  {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </div>
+              </button>
+
+              {isOpen && (
+                <div className="p-4 space-y-2.5">
+                  {entries.length === 0 ? (
+                    <div className="py-5 text-center">
+                      <p className="font-serif italic text-sm text-[#8F8A80] mb-2">
+                        Chưa có điểm
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openAddScoreModal(grp.key)}
+                        className="font-label text-[10px] px-3 py-1 rounded-[6px] border border-[#E2DDD2] text-[#8F8A80] hover:text-[#B5482E] hover:border-[#B5482E]/50 cursor-pointer"
+                      >
+                        + NHẬP ĐIỂM
+                      </button>
+                    </div>
+                  ) : (
+                    entries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-[10px] border border-[#E2DDD2] bg-[#F4F1EA]/60"
+                      >
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="w-14 h-14 rounded-full border-2 border-[#4F7A4A]/40 bg-[#DDE7DA]/50 flex flex-col items-center justify-center shrink-0">
+                            <span className="font-label text-sm font-semibold text-[#1C1A17]">
+                              {entry.value.toFixed(2)}
+                            </span>
+                            <span className="font-label text-[8px] text-[#4F7A4A]">ĐIỂM</span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-label text-[10px] text-[#8F8A80]">
+                              CẬP NHẬT: {entry.date}
+                            </div>
+                            <div className="font-serif text-sm text-[#1C1A17] mt-0.5 truncate">
+                              Ghi chú: {entry.note || '—'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditScoreModal(grp.key, entry)}
+                            aria-label="Sửa điểm"
+                            className="p-2 rounded-[8px] border border-[#E2DDD2] bg-[#FBFAF6] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteScore(grp.key, entry.id)}
+                            aria-label="Xóa điểm"
+                            className="p-2 rounded-[8px] border border-[#E2DDD2] bg-[#FBFAF6] text-[#8F8A80] hover:text-[#B5482E] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })}
+
+        {/* Score Keypad Modal */}
+        {modalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1A17]/40 backdrop-blur-[2px] p-4">
+            <div className="w-full max-w-sm bg-[#FBFAF6] border border-[#E2DDD2] rounded-[16px] shadow-xl p-5">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-label text-xs font-semibold text-[#1C1A17]">
+                  HỆ SỐ ĐIỂM
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Type Switcher */}
+              <div className="grid grid-cols-3 bg-[#F4F1EA] border border-[#E2DDD2] rounded-[10px] p-0.5 mb-3">
+                {([
+                  { k: 'dgtx', l: 'ĐGTX (×1)' },
+                  { k: 'gk', l: 'Giữa kì (×2)' },
+                  { k: 'ck', l: 'Cuối kì (×3)' },
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.k}
+                    type="button"
+                    onClick={() => setModalType(tab.k)}
+                    className={`font-label text-[10px] py-2 rounded-[8px] transition-colors cursor-pointer ${
+                      modalType === tab.k
+                        ? 'bg-[#B5482E] text-[#FBFAF6] font-medium'
+                        : 'text-[#8F8A80] hover:text-[#1C1A17]'
+                    }`}
+                  >
+                    {tab.l}
+                  </button>
+                ))}
+              </div>
+
+              <div className="font-serif text-sm text-[#B5482E] mb-3">
+                Môn học: <span className="font-medium">{selectedSubject.name}</span>
+              </div>
+
+              {/* Input Display */}
+              <div className="flex items-center gap-2 mb-2.5">
+                <input
+                  type="text"
+                  value={inputVal}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '' || /^\d{0,2}(\.\d{0,2})?$/.test(v)) {
+                      const n = parseFloat(v);
+                      if (v === '' || Number.isNaN(n) || n <= 10) setInputVal(v);
+                    }
+                  }}
+                  placeholder="0.00"
+                  className="flex-1 bg-[#F4F1EA] border border-[#E2DDD2] rounded-[10px] px-3.5 py-2.5 font-label text-lg text-[#1C1A17] text-center focus:outline-none focus:border-[#B5482E]"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleKeypadPress('CLEAR')}
+                  className="p-3 rounded-[10px] bg-[#F4F1EA] border border-[#E2DDD2] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Optional note */}
+              <input
+                type="text"
+                value={inputNote}
+                onChange={(e) => setInputNote(e.target.value)}
+                placeholder="Ghi chú (tùy chọn)..."
+                className="w-full bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] px-3 py-1.5 font-serif text-sm text-[#1C1A17] mb-3.5 focus:outline-none focus:border-[#B5482E]"
+              />
+
+              {/* Keypad */}
+              <div className="grid grid-cols-4 gap-2 mb-4">
+                {['9', '0', '.', 'BACK', '5', '6', '7', '8', '1', '2', '3', '4'].map((k) =>
+                  k === 'BACK' ? (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleKeypadPress('BACK')}
+                      className="h-12 rounded-full bg-[#4F7A4A] text-[#FBFAF6] flex items-center justify-center hover:bg-[#3F633B] cursor-pointer"
+                    >
+                      <Delete className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleKeypadPress(k)}
+                      className="h-12 rounded-full bg-[#F4F1EA] border border-[#E2DDD2] font-label text-base text-[#1C1A17] hover:bg-[#E9D9D2]/60 hover:border-[#B5482E]/40 cursor-pointer"
+                    >
+                      {k}
+                    </button>
+                  )
+                )}
+              </div>
+
+              {/* Actions */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="font-label text-[11px] py-2.5 rounded-[10px] border border-[#E2DDD2] bg-[#F4F1EA] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
+                >
+                  ĐÓNG
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveScore}
+                  className="font-label text-[11px] py-2.5 rounded-[10px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] font-medium cursor-pointer"
+                >
+                  CẬP NHẬT →
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ──────────── MAIN OVERVIEW (Cards / Report Table + Chart + Insights) ────────────
   return (
     <div className="space-y-6">
-      {/* Header + Summary */}
+      {/* Top Summary Card */}
       <section className="bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E2DDD2] mb-5">
           <div>
-            <h2 className="font-serif text-xl font-medium text-[#1C1A17]">
-              GPA Manager
+            <div className="font-label text-[10px] text-[#8F8A80]">
+              LỚP 12/15 · NĂM HỌC 2026–2027 · SYNCED ON SUPABASE
+            </div>
+            <h2 className="font-serif text-2xl font-medium text-[#1C1A17] mt-0.5">
+              Kết quả học tập
             </h2>
-            <p className="font-label text-[11px] text-[#8F8A80] mt-0.5">
-              {visibleGrades.length} SUBJECTS · SYNCED ON SUPABASE
-            </p>
           </div>
 
-          <div className="inline-flex bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] p-0.5">
-            {(['ALL', 'HK1', 'HK2'] as const).map((t) => (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Term switcher */}
+            <div className="inline-flex bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] p-0.5">
+              {(['HK1', 'HK2'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTermFilter(t)}
+                  className={`font-label text-[11px] px-3 py-1 rounded-[6px] cursor-pointer ${
+                    termFilter === t
+                      ? 'bg-[#FBFAF6] text-[#B5482E] shadow-xs font-medium'
+                      : 'text-[#8F8A80] hover:text-[#1C1A17]'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            {/* View mode */}
+            <div className="inline-flex bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] p-0.5">
               <button
-                key={t}
                 type="button"
-                onClick={() => setTermFilter(t)}
-                className={`font-label text-[11px] px-3 py-1 rounded-[6px] transition-colors cursor-pointer ${
-                  termFilter === t
-                    ? 'bg-[#FBFAF6] text-[#B5482E] shadow-[0_1px_2px_rgba(28,26,23,0.05)] font-medium'
-                    : 'text-[#8F8A80] hover:text-[#1C1A17]'
+                onClick={() => setViewMode('cards')}
+                className={`font-label text-[11px] px-3 py-1 rounded-[6px] cursor-pointer ${
+                  viewMode === 'cards'
+                    ? 'bg-[#FBFAF6] text-[#1C1A17] shadow-xs font-medium'
+                    : 'text-[#8F8A80]'
                 }`}
               >
-                {t}
+                THẺ MÔN
               </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-          <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5">
-            <div className="font-label text-[10px] text-[#8F8A80]">GPA (10.0 SCALE)</div>
-            <div className="font-serif text-3xl font-medium text-[#1C1A17] mt-1">
-              {stats.gpa10.toFixed(2)}
-            </div>
-          </div>
-
-          <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5">
-            <div className="font-label text-[10px] text-[#8F8A80]">GPA (4.0 SCALE)</div>
-            <div className="font-serif text-3xl font-medium text-[#1C1A17] mt-1">
-              {stats.gpa4.toFixed(2)}
-            </div>
-          </div>
-
-          <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5 flex flex-col justify-between">
-            <div className="font-label text-[10px] text-[#8F8A80]">STANDING</div>
-            <div className="flex items-baseline justify-between mt-1">
-              <span className={`font-label text-sm font-semibold ${stats.color}`}>
-                {stats.label}
-              </span>
-              <span className="font-label text-[10px] text-[#8F8A80]">
-                {stats.totalWeight} CREDITS
-              </span>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`font-label text-[11px] px-3 py-1 rounded-[6px] cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-[#FBFAF6] text-[#1C1A17] shadow-xs font-medium'
+                    : 'text-[#8F8A80]'
+                }`}
+              >
+                BẢNG ĐIỂM
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Score Chart */}
-        {chartData.length > 0 && (
-          <div className="h-[200px] w-full">
+        {/* Center TBM Ring + KPIs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+          <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5 text-center sm:text-left">
+            <div className="font-label text-[10px] text-[#8F8A80]">ĐÃ ĐỦ ĐIỂM TBM</div>
+            <div className="font-serif text-2xl font-medium text-[#1C1A17] mt-1">
+              {summary.officialCount} / {termSubjects.length} môn
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center justify-center py-2">
+            <div className="w-28 h-28 rounded-full border-[3px] border-[#4F7A4A]/50 bg-[#DDE7DA]/35 flex flex-col items-center justify-center shadow-inner">
+              <span className="font-serif text-3xl font-semibold text-[#1C1A17] leading-none">
+                {displayOverall !== null ? displayOverall.toFixed(2) : '—'}
+              </span>
+              <span className="font-label text-[9px] text-[#4F7A4A] mt-1.5">
+                {summary.officialCount === termSubjects.length && termSubjects.length > 0
+                  ? 'TBM CHÍNH THỨC'
+                  : 'TBM TẠM TÍNH'}
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5 text-center sm:text-right">
+            <div className="font-label text-[10px] text-[#8F8A80]">CÔNG THỨC TT22</div>
+            <div className="font-label text-[11px] text-[#1C1A17] mt-1.5">
+              ĐGTX ×1 · GK ×2 · CK ×3
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Cards or Classic Table */}
+      <section className="bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2DDD2] mb-4">
+          <h3 className="font-serif text-xl font-medium text-[#1C1A17]">
+            {viewMode === 'cards' ? 'Điểm các môn' : 'Bảng điểm chi tiết'}
+          </h3>
+          {!isAddingSubject && (
+            <button
+              type="button"
+              onClick={() => setIsAddingSubject(true)}
+              className="inline-flex items-center gap-1.5 font-label text-[11px] px-3 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>THÊM MÔN</span>
+            </button>
+          )}
+        </div>
+
+        {isAddingSubject && (
+          <form onSubmit={handleAddSubject} className="flex flex-wrap items-center gap-2 mb-4">
+            <input
+              type="text"
+              value={newSubjectName}
+              onChange={(e) => setNewSubjectName(e.target.value)}
+              placeholder="Tên môn học mới..."
+              autoFocus
+              className="flex-1 min-w-[200px] bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] px-3 py-1.5 font-serif text-sm text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
+            />
+            <button
+              type="submit"
+              className="font-label text-[11px] px-3.5 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] cursor-pointer"
+            >
+              TẠO
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAddingSubject(false)}
+              className="font-label text-[11px] px-2.5 py-1.5 text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
+            >
+              HỦY
+            </button>
+          </form>
+        )}
+
+        {viewMode === 'cards' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {summary.computed.map(({ sub, calc }) => {
+              const score = calc.official ?? calc.provisional;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setSelectedId(sub.id)}
+                  className="group text-left bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[12px] overflow-hidden hover:border-[#B5482E]/60 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col"
+                >
+                  <div className="h-1.5 w-full" style={{ backgroundColor: sub.accent }} />
+                  <div className="p-3.5 flex-1 flex flex-col justify-between">
+                    <div className="font-serif text-[15px] font-medium text-[#1C1A17] group-hover:text-[#B5482E] transition-colors">
+                      {sub.name}
+                    </div>
+                    <div className="mt-3">
+                      <div className="font-label text-xl font-semibold text-[#1C1A17]">
+                        {score !== null ? score.toFixed(2) : '—'}
+                      </div>
+                      <div className="font-label text-[9px] text-[#8F8A80] mt-0.5">
+                        {calc.hasAll ? 'TBM ĐỦ ĐIỂM' : 'CHƯA CÓ CK'}
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2DDD2] bg-[#F4F1EA]/60">
+                  <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80]">MÔN HỌC</th>
+                  <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
+                    ĐGTX (×1)
+                  </th>
+                  <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
+                    GK (×2)
+                  </th>
+                  <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
+                    CK (×3)
+                  </th>
+                  <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
+                    TBM
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.computed.map(({ sub, calc }) => (
+                  <tr
+                    key={sub.id}
+                    onClick={() => setSelectedId(sub.id)}
+                    className="border-b border-[#E2DDD2]/70 last:border-b-0 hover:bg-[#F4F1EA]/60 cursor-pointer transition-colors"
+                  >
+                    <td className="px-4 py-3 font-serif text-[15px] font-medium text-[#1C1A17]">
+                      {sub.name}
+                    </td>
+                    <td className="px-4 py-3 font-label text-xs text-[#1C1A17] text-center">
+                      {sub.dgtx.length > 0
+                        ? sub.dgtx.map((s) => formatNum(s.value)).join('  ')
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-3 font-label text-xs text-[#1C1A17] text-center">
+                      {formatNum(calc.gkVal)}
+                    </td>
+                    <td className="px-3 py-3 font-label text-xs text-center font-medium text-[#B5482E]">
+                      {calc.ckVal !== null ? formatNum(calc.ckVal) : ''}
+                    </td>
+                    <td className="px-4 py-3 font-label text-xs text-center font-semibold text-[#4F7A4A]">
+                      {calc.official !== null ? formatNum(calc.official) : ''}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Evaluation Chart + Auto Insights */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Bar Chart */}
+        <section className="lg:col-span-7 bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5">
+          <div className="mb-4">
+            <h3 className="font-serif text-lg font-medium text-[#1C1A17]">
+              Biểu đồ đánh giá điểm
+            </h3>
+            <p className="font-label text-[10px] text-[#8F8A80] mt-0.5">
+              XANH: ĐÃ CÓ TBM · ĐỎ GẠCH: TẠM TÍNH (CHƯA CÓ CK)
+            </p>
+          </div>
+          <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 10, left: -24, bottom: 0 }}>
+              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2DDD2" vertical={false} />
                 <XAxis
                   dataKey="name"
@@ -265,6 +1073,7 @@ export function GpaManager() {
                   axisLine={false}
                   tickLine={false}
                 />
+                <ReferenceLine y={8} stroke="#A58C3C" strokeDasharray="4 4" />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#FBFAF6',
@@ -274,178 +1083,93 @@ export function GpaManager() {
                     fontSize: '11px',
                     color: '#1C1A17',
                   }}
-                  formatter={(value: number) => [`${value.toFixed(2)} / 10`, 'Score']}
+                  formatter={(value: number) => [`${value.toFixed(1)} / 10`, 'Điểm']}
                 />
-                <Bar dataKey="score" fill="#B5482E" radius={[6, 6, 0, 0]} maxBarSize={44} />
+                <Bar dataKey="score" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                  {chartData.map((entry, idx) => (
+                    <Cell
+                      key={idx}
+                      fill={entry.isOfficial ? '#4F7A4A' : '#B5482E'}
+                    />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        )}
-      </section>
+        </section>
 
-      {/* Subjects Table */}
-      <section className="bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E2DDD2] flex items-center justify-between">
-          <h3 className="font-serif text-lg font-medium text-[#1C1A17]">Subjects</h3>
-          {!isAdding && (
-            <button
-              type="button"
-              onClick={() => setIsAdding(true)}
-              className="flex items-center gap-1.5 font-label text-[11px] px-3 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>ADD SUBJECT</span>
-            </button>
+        {/* Auto Recommendations */}
+        <section className="lg:col-span-5 bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5 space-y-4">
+          <h3 className="font-serif text-lg font-medium text-[#1C1A17]">
+            Nhận xét tự động
+          </h3>
+
+          {/* Strong subjects */}
+          <div className="p-3.5 rounded-[10px] border border-[#4F7A4A]/30 bg-[#DDE7DA]/35">
+            <div className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-[#4F7A4A] mb-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>MÔN NỔI BẬT (≥ 9.0)</span>
+            </div>
+            <p className="font-serif text-sm text-[#1C1A17]">
+              {summary.strong.length > 0
+                ? summary.strong
+                    .map(
+                      (c) =>
+                        `${c.sub.name} (${(c.calc.official ?? c.calc.provisional)?.toFixed(1)})`
+                    )
+                    .join(', ')
+                : 'Chưa có môn đạt ≥ 9.0.'}
+            </p>
+          </div>
+
+          {/* Need improvement */}
+          <div className="p-3.5 rounded-[10px] border border-[#B5482E]/30 bg-[#E9D9D2]/40">
+            <div className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-[#B5482E] mb-1.5">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>CẦN CẢI THIỆN / LƯU Ý</span>
+            </div>
+            <p className="font-serif text-sm text-[#1C1A17]">
+              {summary.needImprove.length > 0
+                ? summary.needImprove
+                    .map((c) => {
+                      const s = (c.calc.official ?? c.calc.provisional)?.toFixed(1);
+                      const note =
+                        c.calc.ckVal !== null &&
+                        c.calc.gkVal !== null &&
+                        c.calc.ckVal < c.calc.gkVal - 1.5
+                          ? `CK ${c.calc.ckVal} tụt so với GK`
+                          : `TB ${s}`;
+                      return `${c.sub.name} (${note})`;
+                    })
+                    .join(' · ')
+                : 'Các môn đều đang ổn định ≥ 8.5!'}
+            </p>
+          </div>
+
+          {/* Needed CK targets */}
+          {summary.pendingCk.length > 0 && (
+            <div className="p-3.5 rounded-[10px] border border-[#E2DDD2] bg-[#F4F1EA]/70">
+              <div className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-[#A58C3C] mb-1.5">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>MỤC TIÊU ĐIỂM CK ĐỂ ĐẠT TBM 9.0</span>
+              </div>
+              <div className="space-y-1">
+                {summary.pendingCk.slice(0, 4).map((p) => (
+                  <div
+                    key={p.name}
+                    className="flex items-center justify-between font-serif text-sm text-[#1C1A17]"
+                  >
+                    <span>{p.name}</span>
+                    <span className="font-label text-[11px] text-[#8F8A80]">
+                      CK ≥ {p.need9 !== null ? Math.max(0, p.need9).toFixed(1) : '—'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
-        </div>
-
-        {isAdding && (
-          <form
-            onSubmit={handleAdd}
-            className="px-5 py-3.5 border-b border-[#E2DDD2] bg-[#F4F1EA]/60 flex flex-wrap items-center gap-2"
-          >
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Subject name (e.g. Biology)..."
-              autoFocus
-              className="flex-1 min-w-[170px] bg-[#FBFAF6] border border-[#E2DDD2] rounded-[8px] px-3 py-1.5 font-serif text-sm text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
-            />
-            <select
-              value={term}
-              onChange={(e) => setTerm(e.target.value as 'HK1' | 'HK2')}
-              className="bg-[#FBFAF6] border border-[#E2DDD2] rounded-[8px] px-2.5 py-1.5 font-label text-[11px] text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
-            >
-              <option value="HK1">HK1</option>
-              <option value="HK2">HK2</option>
-            </select>
-            <input
-              type="number"
-              min="0.5"
-              step="0.5"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-              placeholder="Weight"
-              title="Hệ số / Tín chỉ"
-              className="w-20 bg-[#FBFAF6] border border-[#E2DDD2] rounded-[8px] px-2.5 py-1.5 font-label text-xs text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
-            />
-            <input
-              type="number"
-              min="0"
-              max="10"
-              step="0.1"
-              value={score}
-              onChange={(e) => setScore(e.target.value)}
-              placeholder="Score"
-              className="w-24 bg-[#FBFAF6] border border-[#E2DDD2] rounded-[8px] px-2.5 py-1.5 font-label text-xs text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
-            />
-            <button
-              type="submit"
-              className="font-label text-[11px] px-3.5 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] cursor-pointer"
-            >
-              SAVE
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsAdding(false)}
-              className="font-label text-[11px] px-2.5 py-1.5 text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
-            >
-              CANCEL
-            </button>
-          </form>
-        )}
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#E2DDD2] bg-[#F4F1EA]/50">
-                <th className="px-5 py-2.5 font-label text-[11px] text-[#8F8A80]">SUBJECT</th>
-                <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">TERM</th>
-                <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">WEIGHT</th>
-                <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">SCORE (10)</th>
-                <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">4.0</th>
-                <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">GRADE</th>
-                <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80] text-right"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleGrades.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-5 py-10 text-center font-serif italic text-sm text-[#8F8A80]"
-                  >
-                    No subjects yet. Click "ADD SUBJECT" to add your first grade.
-                  </td>
-                </tr>
-              ) : (
-                visibleGrades.map((g) => (
-                  <tr
-                    key={g.id}
-                    className="border-b border-[#E2DDD2]/70 last:border-b-0 hover:bg-[#F4F1EA]/40 transition-colors"
-                  >
-                    <td className="px-5 py-3 font-serif text-[15px] text-[#1C1A17]">
-                      {g.subject}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <span className="font-label text-[10px] px-2 py-0.5 rounded-[6px] bg-[#F4F1EA] border border-[#E2DDD2] text-[#8F8A80]">
-                        {g.term}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-center font-label text-xs text-[#8F8A80]">
-                      ×{g.weight}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.1"
-                        defaultValue={g.score}
-                        onBlur={(e) => handleUpdateScore(g.id, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            handleUpdateScore(g.id, e.currentTarget.value);
-                            e.currentTarget.blur();
-                          }
-                        }}
-                        className="w-16 text-center bg-[#F4F1EA] border border-[#E2DDD2] rounded-[6px] px-1.5 py-1 font-label text-xs text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
-                      />
-                    </td>
-                    <td className="px-3 py-3 text-center font-label text-xs text-[#1C1A17]">
-                      {toFourScale(g.score).toFixed(1)}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <span
-                        className={`font-label text-[10px] font-semibold px-2 py-0.5 rounded-[6px] ${
-                          g.score >= 8.0
-                            ? 'bg-[#DDE7DA] text-[#4F7A4A]'
-                            : g.score >= 6.5
-                            ? 'bg-[#F4F1EA] text-[#A58C3C] border border-[#E2DDD2]'
-                            : 'bg-[#E9D9D2] text-[#B5482E]'
-                        }`}
-                      >
-                        {toLetter(g.score)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(g.id)}
-                        aria-label={`Delete ${g.subject}`}
-                        className="p-1 text-[#8F8A80] hover:text-[#B5482E] transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
