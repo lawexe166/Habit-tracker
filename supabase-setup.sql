@@ -51,3 +51,8 @@ drop policy if exists "Allow public delete from music" on storage.objects;
 create policy "Allow public delete from music"
   on storage.objects for delete
   using (bucket_id = 'music');
+
+-- 4. Grant API access to anon & authenticated roles
+grant usage on schema public to anon, authenticated;
+grant all privileges on table public.tracker_state to anon, authenticated;
+grant all privileges on table public.music_tracks to anon, authenticated;

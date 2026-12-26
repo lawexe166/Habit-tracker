@@ -93,7 +93,9 @@ export async function uploadTrack(
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${supabaseUrl}/storage/v1/object/music/${encodeURIComponent(storagePath)}`);
     xhr.setRequestHeader('apikey', supabaseKey);
-    xhr.setRequestHeader('Authorization', `Bearer ${supabaseKey}`);
+    if (supabaseKey.startsWith('eyJ')) {
+      xhr.setRequestHeader('Authorization', `Bearer ${supabaseKey}`);
+    }
     xhr.setRequestHeader('Content-Type', file.type || 'audio/mpeg');
     xhr.setRequestHeader('x-upsert', 'false');
 
