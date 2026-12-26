@@ -78,18 +78,51 @@ export async function getAllTracks(): Promise<TrackItem[]> {
 
 export async function uploadTrack(
   file: File,
-  playlistId?: string
+  playlistId?: string,
+  onProgress?: (percent: number, loaded: number, total: number) => void
 ): Promise<TrackItem | null> {
   if (!supabase) return null;
+  const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string).replace(/\/+$/, '');
+  const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+
   const id = `mp3-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${id}-${safeName}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from('music')
-    .upload(storagePath, file, { contentType: file.type || 'audio/mpeg' });
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${supabaseUrl}/storage/v1/object/music/${encodeURIComponent(storagePath)}`);
+    xhr.setRequestHeader('apikey', supabaseKey);
+    xhr.setRequestHeader('Authorization', `Bearer ${supabaseKey}`);
+    xhr.setRequestHeader('Content-Type', file.type || 'audio/mpeg');
+    xhr.setRequestHeader('x-upsert', 'false');
 
-  if (uploadError) throw uploadError;
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        const pct = Math.min(100, Math.round((evt.loaded / evt.total) * 100));
+        onProgress(pct, evt.loaded, evt.total);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100, file.size, file.size);
+        resolve();
+      } else {
+        let msg = xhr.statusText || `HTTP ${xhr.status}`;
+        try {
+          const parsed = JSON.parse(xhr.responseText) as { message?: string; error?: string };
+          msg = parsed.message || parsed.error || msg;
+        } catch {
+          // keep default msg
+        }
+        reject(new Error(msg));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Lỗi mạng khi tải file lên Supabase.'));
+    xhr.send(file);
+  });
 
   const { data: urlData } = supabase.storage.from('music').getPublicUrl(storagePath);
   const url = urlData.publicUrl;

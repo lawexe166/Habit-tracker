@@ -19,6 +19,12 @@ export function MusicLibrary() {
 
   const [tracks, setTracks] = useState<TrackItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    fileName: string;
+    percent: number;
+    loaded: number;
+    total: number;
+  } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -91,7 +97,15 @@ export function MusicLibrary() {
         continue;
       }
       try {
-        const result = await uploadTrack(file, pid);
+        setUploadProgress({
+          fileName: file.name,
+          percent: 0,
+          loaded: 0,
+          total: file.size,
+        });
+        const result = await uploadTrack(file, pid, (percent, loaded, total) => {
+          setUploadProgress({ fileName: file.name, percent, loaded, total });
+        });
         if (!result) {
           errors.push(`Chưa kết nối được Supabase (kiểm tra biến môi trường VITE_SUPABASE_URL / KEY).`);
         } else {
@@ -110,6 +124,7 @@ export function MusicLibrary() {
       // ignore refresh error
     }
 
+    setUploadProgress(null);
     setIsUploading(false);
     e.target.value = '';
 
@@ -313,6 +328,25 @@ export function MusicLibrary() {
             </button>
           </div>
         </div>
+
+        {uploadProgress && (
+          <div className="mb-4 px-4 py-3 rounded-[10px] border border-[#E2DDD2] bg-[#F4F1EA]/80">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="font-serif text-sm text-[#1C1A17] truncate">
+                Đang tải: {uploadProgress.fileName}
+              </span>
+              <span className="font-label text-[11px] font-medium text-[#B5482E] shrink-0">
+                {uploadProgress.percent}% · {formatSize(uploadProgress.loaded)} / {formatSize(uploadProgress.total)}
+              </span>
+            </div>
+            <div className="w-full h-2 bg-[#E2DDD2] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#B5482E] rounded-full transition-all duration-150 ease-out"
+                style={{ width: `${uploadProgress.percent}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {uploadError && (
           <div className="mb-4 px-4 py-3 rounded-[10px] border border-[#B5482E]/40 bg-[#E9D9D2]/60 font-serif text-sm text-[#B5482E]">
