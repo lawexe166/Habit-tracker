@@ -54,7 +54,7 @@ const ACCENT_COLORS = ['#B5482E', '#4F7A4A', '#A58C3C', '#6B5B4B', '#8F6A52'];
 const INITIAL_SUBJECTS: SubjectRecord[] = [
   {
     id: 'sub-toan',
-    name: 'Toán học',
+    name: 'Mathematics',
     term: 'HK1',
     accent: '#B5482E',
     dgtx: [{ id: 't1', value: 9, date: '2026-11-09' }],
@@ -63,7 +63,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-ly',
-    name: 'Vật lí',
+    name: 'Physics',
     term: 'HK1',
     accent: '#4F7A4A',
     dgtx: [
@@ -76,7 +76,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-hoa',
-    name: 'Hóa học',
+    name: 'Chemistry',
     term: 'HK1',
     accent: '#A58C3C',
     dgtx: [
@@ -88,7 +88,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-sinh',
-    name: 'Sinh học',
+    name: 'Biology',
     term: 'HK1',
     accent: '#4F7A4A',
     dgtx: [
@@ -101,7 +101,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-van',
-    name: 'Ngữ văn',
+    name: 'Literature',
     term: 'HK1',
     accent: '#8F6A52',
     dgtx: [
@@ -113,7 +113,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-su',
-    name: 'Lịch sử',
+    name: 'History',
     term: 'HK1',
     accent: '#6B5B4B',
     dgtx: [{ id: 'su1', value: 10, date: '2026-11-05' }],
@@ -122,7 +122,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-dia',
-    name: 'Địa lí',
+    name: 'Geography',
     term: 'HK1',
     accent: '#A58C3C',
     dgtx: [{ id: 'd1', value: 8.8, date: '2026-11-06' }],
@@ -131,7 +131,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-nn',
-    name: 'Ngoại ngữ',
+    name: 'English',
     term: 'HK1',
     accent: '#B5482E',
     dgtx: [
@@ -144,7 +144,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-gdqp',
-    name: 'GDQP',
+    name: 'Defense Ed.',
     term: 'HK1',
     accent: '#4F7A4A',
     dgtx: [
@@ -156,7 +156,7 @@ const INITIAL_SUBJECTS: SubjectRecord[] = [
   },
   {
     id: 'sub-nn2',
-    name: 'Ngoại ngữ 2',
+    name: '2nd Language',
     term: 'HK1',
     accent: '#8F6A52',
     dgtx: [
@@ -520,9 +520,9 @@ export function GpaManager() {
     const need9 = calcNeededCK(selectedSubject, 9.0);
 
     const groups: { key: ScoreType; label: string; badge: string }[] = [
-      { key: 'dgtx', label: 'ĐG thường xuyên', badge: 'HỆ SỐ 1' },
-      { key: 'gk', label: 'Điểm giữa kì', badge: 'HỆ SỐ 2' },
-      { key: 'ck', label: 'Điểm cuối kì', badge: 'HỆ SỐ 3' },
+      { key: 'dgtx', label: 'Regular Assessment', badge: 'WEIGHT ×1' },
+      { key: 'gk', label: 'Midterm Exam', badge: 'WEIGHT ×2' },
+      { key: 'ck', label: 'Final Exam', badge: 'WEIGHT ×3' },
     ];
 
     return (
@@ -536,7 +536,7 @@ export function GpaManager() {
               className="inline-flex items-center gap-1.5 font-label text-[11px] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>QUAY LẠI</span>
+              <span>BACK</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -546,12 +546,12 @@ export function GpaManager() {
                 className="inline-flex items-center gap-1.5 font-label text-[11px] px-3.5 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>THÊM ĐIỂM</span>
+                <span>ADD SCORE</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleDeleteSubject(selectedSubject.id)}
-                title="Xóa môn học"
+                title="Delete subject"
                 className="p-1.5 rounded-[8px] border border-[#E2DDD2] text-[#8F8A80] hover:text-[#B5482E] hover:border-[#B5482E]/50 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
@@ -562,13 +562,13 @@ export function GpaManager() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="font-label text-[10px] text-[#8F8A80]">
-                {selectedSubject.term} · {calc.hasAll ? 'ĐÃ ĐỦ ĐIỂM TBM' : 'ĐIỂM TẠM TÍNH (CHƯA CÓ CK)'}
+                {selectedSubject.term} · {calc.hasAll ? 'FINAL AVERAGE READY' : 'PROVISIONAL (MISSING FINAL)'}
               </div>
               <h2 className="font-serif text-3xl font-medium text-[#1C1A17] mt-1">
                 {selectedSubject.name}
               </h2>
               <div className="flex items-center gap-2 mt-2">
-                <span className="font-serif text-sm text-[#8F8A80]">Mục tiêu:</span>
+                <span className="font-serif text-sm text-[#8F8A80]">Target:</span>
                 <input
                   type="number"
                   min="0"
@@ -576,7 +576,7 @@ export function GpaManager() {
                   step="0.1"
                   value={selectedSubject.target ?? ''}
                   onChange={(e) => handleUpdateTarget(e.target.value)}
-                  placeholder="Chưa đặt"
+                  placeholder="Not set"
                   className="w-24 bg-[#F4F1EA] border border-[#E2DDD2] rounded-[6px] px-2 py-0.5 font-label text-xs text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
                 />
               </div>
@@ -587,22 +587,22 @@ export function GpaManager() {
                 {displayTbm !== null ? displayTbm.toFixed(2) : '—'}
               </span>
               <span className="font-label text-[9px] text-[#B5482E] mt-1.5">
-                {calc.hasAll ? 'TBM CHÍNH THỨC' : 'TẠM TÍNH'}
+                {calc.hasAll ? 'FINAL AVG' : 'PROVISIONAL'}
               </span>
             </div>
           </div>
 
           {!calc.hasAll && need8 !== null && need9 !== null && (
             <div className="mt-4 px-4 py-2.5 rounded-[10px] border border-[#A58C3C]/35 bg-[#F4F1EA]/80 font-serif text-sm text-[#1C1A17]">
-              Cần tối thiểu{' '}
+              Need at least{' '}
               <span className="font-label text-xs font-semibold text-[#4F7A4A]">
                 {Math.max(0, need8).toFixed(1)}
               </span>{' '}
-              điểm CK để đạt TBM 8.0 ·{' '}
+              on Final Exam for 8.0 avg ·{' '}
               <span className="font-label text-xs font-semibold text-[#B5482E]">
                 {Math.max(0, need9).toFixed(1)}
               </span>{' '}
-              điểm CK để đạt TBM 9.0.
+              for 9.0 avg.
             </div>
           )}
         </section>
@@ -632,7 +632,7 @@ export function GpaManager() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-[#8F8A80]">
-                  <span className="font-label text-[10px]">{entries.length} ĐIỂM</span>
+                  <span className="font-label text-[10px]">{entries.length} SCORES</span>
                   {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
               </button>
@@ -642,14 +642,14 @@ export function GpaManager() {
                   {entries.length === 0 ? (
                     <div className="py-5 text-center">
                       <p className="font-serif italic text-sm text-[#8F8A80] mb-2">
-                        Chưa có điểm
+                        No scores yet
                       </p>
                       <button
                         type="button"
                         onClick={() => openAddScoreModal(grp.key)}
                         className="font-label text-[10px] px-3 py-1 rounded-[6px] border border-[#E2DDD2] text-[#8F8A80] hover:text-[#B5482E] hover:border-[#B5482E]/50 cursor-pointer"
                       >
-                        + NHẬP ĐIỂM
+                        + ADD SCORE
                       </button>
                     </div>
                   ) : (
@@ -663,14 +663,14 @@ export function GpaManager() {
                             <span className="font-label text-sm font-semibold text-[#1C1A17]">
                               {entry.value.toFixed(2)}
                             </span>
-                            <span className="font-label text-[8px] text-[#4F7A4A]">ĐIỂM</span>
+                            <span className="font-label text-[8px] text-[#4F7A4A]">PTS</span>
                           </div>
                           <div className="min-w-0">
                             <div className="font-label text-[10px] text-[#8F8A80]">
-                              CẬP NHẬT: {entry.date}
+                              UPDATED: {entry.date}
                             </div>
                             <div className="font-serif text-sm text-[#1C1A17] mt-0.5 truncate">
-                              Ghi chú: {entry.note || '—'}
+                              Note: {entry.note || '—'}
                             </div>
                           </div>
                         </div>
@@ -679,7 +679,7 @@ export function GpaManager() {
                           <button
                             type="button"
                             onClick={() => openEditScoreModal(grp.key, entry)}
-                            aria-label="Sửa điểm"
+                            aria-label="Edit score"
                             className="p-2 rounded-[8px] border border-[#E2DDD2] bg-[#FBFAF6] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -687,7 +687,7 @@ export function GpaManager() {
                           <button
                             type="button"
                             onClick={() => handleDeleteScore(grp.key, entry.id)}
-                            aria-label="Xóa điểm"
+                            aria-label="Delete score"
                             className="p-2 rounded-[8px] border border-[#E2DDD2] bg-[#FBFAF6] text-[#8F8A80] hover:text-[#B5482E] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -708,7 +708,7 @@ export function GpaManager() {
             <div className="w-full max-w-sm bg-[#FBFAF6] border border-[#E2DDD2] rounded-[16px] shadow-xl p-5">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-label text-xs font-semibold text-[#1C1A17]">
-                  HỆ SỐ ĐIỂM
+                  SCORE WEIGHT
                 </span>
                 <button
                   type="button"
@@ -722,9 +722,9 @@ export function GpaManager() {
               {/* Type Switcher */}
               <div className="grid grid-cols-3 bg-[#F4F1EA] border border-[#E2DDD2] rounded-[10px] p-0.5 mb-3">
                 {([
-                  { k: 'dgtx', l: 'ĐGTX (×1)' },
-                  { k: 'gk', l: 'Giữa kì (×2)' },
-                  { k: 'ck', l: 'Cuối kì (×3)' },
+                  { k: 'dgtx', l: 'Regular (×1)' },
+                  { k: 'gk', l: 'Midterm (×2)' },
+                  { k: 'ck', l: 'Final (×3)' },
                 ] as const).map((tab) => (
                   <button
                     key={tab.k}
@@ -742,7 +742,7 @@ export function GpaManager() {
               </div>
 
               <div className="font-serif text-sm text-[#B5482E] mb-3">
-                Môn học: <span className="font-medium">{selectedSubject.name}</span>
+                Subject: <span className="font-medium">{selectedSubject.name}</span>
               </div>
 
               {/* Input Display */}
@@ -774,7 +774,7 @@ export function GpaManager() {
                 type="text"
                 value={inputNote}
                 onChange={(e) => setInputNote(e.target.value)}
-                placeholder="Ghi chú (tùy chọn)..."
+                placeholder="Note (optional)..."
                 className="w-full bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] px-3 py-1.5 font-serif text-sm text-[#1C1A17] mb-3.5 focus:outline-none focus:border-[#B5482E]"
               />
 
@@ -810,14 +810,14 @@ export function GpaManager() {
                   onClick={() => setModalOpen(false)}
                   className="font-label text-[11px] py-2.5 rounded-[10px] border border-[#E2DDD2] bg-[#F4F1EA] text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
                 >
-                  ĐÓNG
+                  CLOSE
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveScore}
                   className="font-label text-[11px] py-2.5 rounded-[10px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] font-medium cursor-pointer"
                 >
-                  CẬP NHẬT →
+                  UPDATE →
                 </button>
               </div>
             </div>
@@ -835,10 +835,10 @@ export function GpaManager() {
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E2DDD2] mb-5">
           <div>
             <div className="font-label text-[10px] text-[#8F8A80]">
-              LỚP 12/15 · NĂM HỌC 2026–2027 · SYNCED ON SUPABASE
+              CLASS 12/15 · 2026–2027 · SYNCED ON SUPABASE
             </div>
             <h2 className="font-serif text-2xl font-medium text-[#1C1A17] mt-0.5">
-              Kết quả học tập
+              Academic Results
             </h2>
           </div>
 
@@ -872,7 +872,7 @@ export function GpaManager() {
                     : 'text-[#8F8A80]'
                 }`}
               >
-                THẺ MÔN
+                CARDS
               </button>
               <button
                 type="button"
@@ -883,7 +883,7 @@ export function GpaManager() {
                     : 'text-[#8F8A80]'
                 }`}
               >
-                BẢNG ĐIỂM
+                REPORT TABLE
               </button>
             </div>
           </div>
@@ -892,9 +892,9 @@ export function GpaManager() {
         {/* Center TBM Ring + KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
           <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5 text-center sm:text-left">
-            <div className="font-label text-[10px] text-[#8F8A80]">ĐÃ ĐỦ ĐIỂM TBM</div>
+            <div className="font-label text-[10px] text-[#8F8A80]">COMPLETED SUBJECTS</div>
             <div className="font-serif text-2xl font-medium text-[#1C1A17] mt-1">
-              {summary.officialCount} / {termSubjects.length} môn
+              {summary.officialCount} / {termSubjects.length} subjects
             </div>
           </div>
 
@@ -905,16 +905,16 @@ export function GpaManager() {
               </span>
               <span className="font-label text-[9px] text-[#4F7A4A] mt-1.5">
                 {summary.officialCount === termSubjects.length && termSubjects.length > 0
-                  ? 'TBM CHÍNH THỨC'
-                  : 'TBM TẠM TÍNH'}
+                  ? 'FINAL GPA'
+                  : 'PROVISIONAL GPA'}
               </span>
             </div>
           </div>
 
           <div className="bg-[#F4F1EA]/70 border border-[#E2DDD2] rounded-[10px] px-4 py-3.5 text-center sm:text-right">
-            <div className="font-label text-[10px] text-[#8F8A80]">CÔNG THỨC TT22</div>
+            <div className="font-label text-[10px] text-[#8F8A80]">WEIGHT FORMULA</div>
             <div className="font-label text-[11px] text-[#1C1A17] mt-1.5">
-              ĐGTX ×1 · GK ×2 · CK ×3
+              REG ×1 · MID ×2 · FIN ×3
             </div>
           </div>
         </div>
@@ -924,7 +924,7 @@ export function GpaManager() {
       <section className="bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2DDD2] mb-4">
           <h3 className="font-serif text-xl font-medium text-[#1C1A17]">
-            {viewMode === 'cards' ? 'Điểm các môn' : 'Bảng điểm chi tiết'}
+            {viewMode === 'cards' ? 'Subjects' : 'Report Table'}
           </h3>
           {!isAddingSubject && (
             <button
@@ -933,7 +933,7 @@ export function GpaManager() {
               className="inline-flex items-center gap-1.5 font-label text-[11px] px-3 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] hover:bg-[#9E3D26] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>THÊM MÔN</span>
+              <span>ADD SUBJECT</span>
             </button>
           )}
         </div>
@@ -944,7 +944,7 @@ export function GpaManager() {
               type="text"
               value={newSubjectName}
               onChange={(e) => setNewSubjectName(e.target.value)}
-              placeholder="Tên môn học mới..."
+              placeholder="New subject name..."
               autoFocus
               className="flex-1 min-w-[200px] bg-[#F4F1EA] border border-[#E2DDD2] rounded-[8px] px-3 py-1.5 font-serif text-sm text-[#1C1A17] focus:outline-none focus:border-[#B5482E]"
             />
@@ -952,14 +952,14 @@ export function GpaManager() {
               type="submit"
               className="font-label text-[11px] px-3.5 py-1.5 rounded-[8px] bg-[#B5482E] text-[#FBFAF6] cursor-pointer"
             >
-              TẠO
+              CREATE
             </button>
             <button
               type="button"
               onClick={() => setIsAddingSubject(false)}
               className="font-label text-[11px] px-2.5 py-1.5 text-[#8F8A80] hover:text-[#1C1A17] cursor-pointer"
             >
-              HỦY
+              CANCEL
             </button>
           </form>
         )}
@@ -985,7 +985,7 @@ export function GpaManager() {
                         {score !== null ? score.toFixed(2) : '—'}
                       </div>
                       <div className="font-label text-[9px] text-[#8F8A80] mt-0.5">
-                        {calc.hasAll ? 'TBM ĐỦ ĐIỂM' : 'CHƯA CÓ CK'}
+                        {calc.hasAll ? 'FINAL AVG' : 'MISSING FINAL'}
                       </div>
                     </div>
                   </div>
@@ -998,18 +998,18 @@ export function GpaManager() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E2DDD2] bg-[#F4F1EA]/60">
-                  <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80]">MÔN HỌC</th>
+                  <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80]">SUBJECT</th>
                   <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
-                    ĐGTX (×1)
+                    REG (×1)
                   </th>
                   <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
-                    GK (×2)
+                    MID (×2)
                   </th>
                   <th className="px-3 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
-                    CK (×3)
+                    FIN (×3)
                   </th>
                   <th className="px-4 py-2.5 font-label text-[11px] text-[#8F8A80] text-center">
-                    TBM
+                    AVG
                   </th>
                 </tr>
               </thead>
@@ -1051,10 +1051,10 @@ export function GpaManager() {
         <section className="lg:col-span-7 bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5">
           <div className="mb-4">
             <h3 className="font-serif text-lg font-medium text-[#1C1A17]">
-              Biểu đồ đánh giá điểm
+              Performance Chart
             </h3>
             <p className="font-label text-[10px] text-[#8F8A80] mt-0.5">
-              XANH: ĐÃ CÓ TBM · ĐỎ GẠCH: TẠM TÍNH (CHƯA CÓ CK)
+              GREEN: FINAL AVG · BRICK: PROVISIONAL (MISSING FINAL)
             </p>
           </div>
           <div className="h-[240px] w-full">
@@ -1083,7 +1083,7 @@ export function GpaManager() {
                     fontSize: '11px',
                     color: '#1C1A17',
                   }}
-                  formatter={(value: number) => [`${value.toFixed(1)} / 10`, 'Điểm']}
+                  formatter={(value: number) => [`${value.toFixed(1)} / 10`, 'Score']}
                 />
                 <Bar dataKey="score" radius={[6, 6, 0, 0]} maxBarSize={36}>
                   {chartData.map((entry, idx) => (
@@ -1101,14 +1101,14 @@ export function GpaManager() {
         {/* Auto Recommendations */}
         <section className="lg:col-span-5 bg-[#FBFAF6]/95 border border-[#E2DDD2] rounded-[12px] shadow-[0_1px_3px_rgba(28,26,23,0.04)] p-5 space-y-4">
           <h3 className="font-serif text-lg font-medium text-[#1C1A17]">
-            Nhận xét tự động
+            Auto Insights
           </h3>
 
           {/* Strong subjects */}
           <div className="p-3.5 rounded-[10px] border border-[#4F7A4A]/30 bg-[#DDE7DA]/35">
             <div className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-[#4F7A4A] mb-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>MÔN NỔI BẬT (≥ 9.0)</span>
+              <span>TOP SUBJECTS (≥ 9.0)</span>
             </div>
             <p className="font-serif text-sm text-[#1C1A17]">
               {summary.strong.length > 0
@@ -1118,7 +1118,7 @@ export function GpaManager() {
                         `${c.sub.name} (${(c.calc.official ?? c.calc.provisional)?.toFixed(1)})`
                     )
                     .join(', ')
-                : 'Chưa có môn đạt ≥ 9.0.'}
+                : 'No subjects ≥ 9.0 yet.'}
             </p>
           </div>
 
@@ -1126,7 +1126,7 @@ export function GpaManager() {
           <div className="p-3.5 rounded-[10px] border border-[#B5482E]/30 bg-[#E9D9D2]/40">
             <div className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-[#B5482E] mb-1.5">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>CẦN CẢI THIỆN / LƯU Ý</span>
+              <span>NEEDS IMPROVEMENT</span>
             </div>
             <p className="font-serif text-sm text-[#1C1A17]">
               {summary.needImprove.length > 0
@@ -1137,12 +1137,12 @@ export function GpaManager() {
                         c.calc.ckVal !== null &&
                         c.calc.gkVal !== null &&
                         c.calc.ckVal < c.calc.gkVal - 1.5
-                          ? `CK ${c.calc.ckVal} tụt so với GK`
-                          : `TB ${s}`;
+                          ? `Final ${c.calc.ckVal} dropped vs Midterm`
+                          : `Avg ${s}`;
                       return `${c.sub.name} (${note})`;
                     })
                     .join(' · ')
-                : 'Các môn đều đang ổn định ≥ 8.5!'}
+                : 'All subjects are steady ≥ 8.5!'}
             </p>
           </div>
 
@@ -1151,7 +1151,7 @@ export function GpaManager() {
             <div className="p-3.5 rounded-[10px] border border-[#E2DDD2] bg-[#F4F1EA]/70">
               <div className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-[#A58C3C] mb-1.5">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>MỤC TIÊU ĐIỂM CK ĐỂ ĐẠT TBM 9.0</span>
+                <span>FINAL EXAM NEEDED FOR 9.0 AVG</span>
               </div>
               <div className="space-y-1">
                 {summary.pendingCk.slice(0, 4).map((p) => (
@@ -1161,7 +1161,7 @@ export function GpaManager() {
                   >
                     <span>{p.name}</span>
                     <span className="font-label text-[11px] text-[#8F8A80]">
-                      CK ≥ {p.need9 !== null ? Math.max(0, p.need9).toFixed(1) : '—'}
+                      Final ≥ {p.need9 !== null ? Math.max(0, p.need9).toFixed(1) : '—'}
                     </span>
                   </div>
                 ))}
